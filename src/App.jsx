@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { SITE, NAV, ROOMS, DINING, PERKS, EVENTS, GALLERY, AM } from "./data";
+import { SITE, NAV, ROOMS, DINING, PERKS, EVENTS, GALLERY, AM, POLICIES } from "./data";
 
 const Lang = createContext({ lang: "en", setLang: () => {} });
 const useT = () => {
@@ -16,9 +16,31 @@ function Img({ src, alt, className = "" }) {
     return (
       <div className={`ph ${className}`} role="img" aria-label={alt}>
         <span>A</span>
+        <small>{alt}</small>
       </div>
     );
   return <img className={className} src={src} alt={alt} loading="lazy" decoding="async" onError={() => setBad(true)} />;
+}
+
+function Modal({ onClose, label, children }) {
+  useEffect(() => {
+    const k = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", k);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose]);
+  return (
+    <div className="modal" role="dialog" aria-modal="true" aria-label={label} onClick={onClose}>
+      <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+        <button className="modal-x" aria-label="Close" onClick={onClose}>×</button>
+        {children}
+      </div>
+    </div>
+  );
 }
 
 function Head({ title, text }) {
@@ -109,7 +131,7 @@ function Hero() {
       <div className="wrap hero-copy">
         <p className="kicker">{t("Hossana, Ethiopia")}</p>
         <h1>{t("A considered stay in the heart of Hossana.")}</h1>
-        <p className="lead">{t("Rooms made for rest, food worth lingering over, and spaces for the moments that matter. Welcome to Adila.")}</p>
+        <p className="lead">{t("Rooms for rest, food worth lingering over, and halls for the moments that matter.")}</p>
         <div className="row">
           <a className="btn gold" href="#book">{t("Check availability")}</a>
           <a className="btn ghost" href="#rooms">{t("Explore rooms")}</a>
@@ -121,25 +143,13 @@ function Hero() {
 
 function Booking() {
   const t = useT();
-  const [f, setF] = useState({ cin: "", cout: "", guests: "2 guests", room: "Deluxe Room", name: "", contact: "" });
-  const [st, setSt] = useState("idle");
+  const [f, setF] = useState({ cin: "", cout: "", guests: "2 guests", room: "Deluxe Room" });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const today = new Date().toISOString().split("T")[0];
-  const msg = `Hello Adila Hotel, I would like to check availability.\nRoom: ${f.room}\nCheck-in: ${f.cin || "flexible"}\nCheck-out: ${f.cout || "flexible"}\nGuests: ${f.guests}`;
-  const submit = async (e) => {
+  const submit = (e) => {
     e.preventDefault();
-    setSt("sending");
-    try {
-      const r = await fetch("/api/booking", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...f, "bot-field": e.currentTarget.elements["bot-field"].value }),
-      });
-      if (!r.ok) throw new Error("bad response");
-      setSt("done");
-    } catch {
-      setSt("error"); // backend unavailable: guest can still use WhatsApp
-    }
+    const msg = `Hello Adila Hotel, I would like to check availability.\nRoom: ${f.room}\nCheck-in: ${f.cin || "flexible"}\nCheck-out: ${f.cout || "flexible"}\nGuests: ${f.guests}`;
+    window.open(wa(msg), "_blank", "noopener");
   };
   return (
     <section id="book" className="book">
@@ -156,22 +166,7 @@ function Booking() {
             {ROOMS.map((r) => <option key={r.name} value={r.name}>{t(r.name)}</option>)}
           </select>
         </label>
-        <button className="btn gold" type="submit" disabled={st === "sending"}>{st === "sending" ? t("Sending…") : t("Check availability")}</button>
-        <div className="who">
-          <label>{t("Name")}<input value={f.name} onChange={set("name")} required autoComplete="name" /></label>
-          <label>{t("Phone or email")}<input value={f.contact} onChange={set("contact")} required autoComplete="tel" /></label>
-        </div>
-        <input name="bot-field" className="hp" tabIndex="-1" autoComplete="off" aria-hidden="true" defaultValue="" />
-        {st === "done" && (
-          <p className="ok who-msg" role="status">
-            {t("Thank you. We will reply soon.")} <a className="textlink" href={wa(msg)} {...ext}>{t("Book on WhatsApp")}</a>
-          </p>
-        )}
-        {st === "error" && (
-          <p className="bad who-msg" role="alert">
-            {t("Could not send your message. Please call us or use WhatsApp.")} <a className="textlink" href={wa(msg)} {...ext}>{t("Book on WhatsApp")}</a>
-          </p>
-        )}
+        <button className="btn gold" type="submit">{t("Check availability")}</button>
       </form>
     </section>
   );
@@ -180,10 +175,11 @@ function Booking() {
 function Welcome() {
   const t = useT();
   return (
-    <section className="welcome">
-      <div className="wrap split">
-        <h2>{t("More than a place to sleep.")}</h2>
-        <div>
+    <section id="about" className="welcome">
+      <div className="wrap about">
+        <Img src={SITE.about} alt="Adila Hotel" className="about-img" />
+        <div className="about-copy">
+          <h2>{t("More than a place to sleep.")}</h2>
           <p>{t("Adila Hotel brings accommodation, dining and event experiences together in one convenient destination in Hossana. Whether you are visiting for business, travelling through Ethiopia, or celebrating with family, we plan every detail so your time with us is comfortable and unhurried.")}</p>
           <a className="textlink" href="#contact">{t("Talk to our team")}</a>
         </div>
@@ -202,29 +198,47 @@ function Welcome() {
 
 function Rooms() {
   const t = useT();
-  const [live, setLive] = useState({});
-  useEffect(() => {
-    fetch("/api/rooms").then((r) => (r.ok ? r.json() : {})).then(setLive).catch(() => {});
-  }, []);
+  const [open, setOpen] = useState(null);
+  const guests = (n) => `${t("Up to")} ${n} ${t("guests")}`;
+  const r = open !== null ? ROOMS[open] : null;
+  const book = (x) => wa(`Hello Adila Hotel, I would like to book a ${x.name}.`);
   return (
     <section id="rooms" className="light">
       <div className="wrap">
         <Head title="Rooms designed for comfort." text="Practical, comfortable accommodation for business trips, family visits and longer journeys." />
         <div className="grid3">
-          {ROOMS.map((r) => (
-            <article className="card" key={r.name}>
-              <Img src={r.img} alt={r.name} className="card-img" />
+          {ROOMS.map((x, i) => (
+            <article className="card" key={x.name}>
+              <Img src={x.img} alt={x.name} className="card-img" />
               <div className="card-body">
-                <h3>{t(r.name)}</h3>
-                <Price value={live[r.name] ?? r.price} />
-                <p>{t(r.text)}</p>
-                <ul>{r.perks.map((x) => <li key={x}>{t(x)}</li>)}</ul>
-                <a className="btn line" href={wa(`Hello Adila Hotel, I would like to book a ${r.name}.`)} {...ext}>{t("Request availability")}</a>
+                <h3>{t(x.name)}</h3>
+                <p className="facts"><span>{t(x.bed)}</span><span>{guests(x.sleeps)}</span></p>
+                <Price value={x.price} />
+                <p>{t(x.text)}</p>
+                <ul>{x.perks.slice(0, 4).map((k) => <li key={k}>{t(k)}</li>)}</ul>
+                <div className="row">
+                  <button className="btn line" onClick={() => setOpen(i)}>{t("View details")}</button>
+                  <a className="btn dark" href={book(x)} {...ext}>{t("Request availability")}</a>
+                </div>
               </div>
             </article>
           ))}
         </div>
       </div>
+      {r && (
+        <Modal label={r.name} onClose={() => setOpen(null)}>
+          <Img src={r.img} alt={r.name} className="modal-img" />
+          <div className="modal-body">
+            <h3>{t(r.name)}</h3>
+            <p className="facts"><span>{t(r.bed)}</span><span>{guests(r.sleeps)}</span></p>
+            <Price value={r.price} />
+            <p>{t(r.text)}</p>
+            <h4>{t("Facilities")}</h4>
+            <ul className="fac">{r.perks.map((k) => <li key={k}>{t(k)}</li>)}</ul>
+            <a className="btn gold" href={book(r)} {...ext}>{t("Book this room")}</a>
+          </div>
+        </Modal>
+      )}
     </section>
   );
 }
@@ -254,17 +268,17 @@ function Dining() {
 function Events() {
   const t = useT();
   return (
-    <section id="events" className="alt">
+    <section id="events" className="light cream">
       <div className="wrap">
         <Head title="Spaces for moments that matter." text="Professional meetings, weddings and celebrations, planned with you from the first call." />
         <div className="grid3">
           {EVENTS.map((e) => (
-            <article className="card dark" key={e.name}>
+            <article className="card" key={e.name}>
               <Img src={e.img} alt={e.name} className="card-img" />
               <div className="card-body">
                 <h3>{t(e.name)}</h3>
                 <p>{t(e.text)}</p>
-                <a className="btn ghost" href={wa(`Hello Adila Hotel, I would like to enquire about ${e.name.toLowerCase()}.`)} {...ext}>{t("Make an enquiry")}</a>
+                <a className="btn line" href={wa(`Hello Adila Hotel, I would like to enquire about ${e.name.toLowerCase()}.`)} {...ext}>{t("Make an enquiry")}</a>
               </div>
             </article>
           ))}
@@ -279,6 +293,7 @@ function Gallery() {
   const cats = ["All", "Rooms", "Dining", "Events"];
   const [cat, setCat] = useState("All");
   const [sel, setSel] = useState(null);
+  const touch = useRef(0);
   const items = GALLERY.filter((g) => cat === "All" || g.cat === cat);
   useEffect(() => {
     if (sel === null) return;
@@ -308,7 +323,9 @@ function Gallery() {
         </div>
       </div>
       {sel !== null && items[sel] && (
-        <div className="lb" role="dialog" aria-modal="true" aria-label={items[sel].alt} onClick={() => setSel(null)}>
+        <div className="lb" role="dialog" aria-modal="true" aria-label={items[sel].alt} onClick={() => setSel(null)}
+          onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
+          onTouchEnd={(e) => { const d = e.changedTouches[0].clientX - touch.current; if (Math.abs(d) > 50) setSel((v) => (v + (d < 0 ? 1 : -1) + items.length) % items.length); }}>
           <button className="lb-x" aria-label="Close">×</button>
           <button className="lb-n prev" aria-label="Previous" onClick={(e) => { e.stopPropagation(); setSel((sel - 1 + items.length) % items.length); }}>‹</button>
           <div onClick={(e) => e.stopPropagation()}>
@@ -325,11 +342,11 @@ function Gallery() {
 function Reviews() {
   const t = useT();
   return (
-    <section className="alt">
+    <section className="light">
       <div className="wrap center">
         <h2>{t("What guests remember.")}</h2>
         <p className="muted">{t("Verified guest reviews will appear here. Stayed with us? Tell us how it went.")}</p>
-        <a className="btn ghost" href={wa("Hello Adila Hotel, I would like to share my feedback.")} {...ext}>{t("Share your stay")}</a>
+        <a className="btn line" href={wa("Hello Adila Hotel, I would like to share my feedback.")} {...ext}>{t("Share your stay")}</a>
       </div>
     </section>
   );
@@ -343,10 +360,10 @@ function Enquiry() {
     const form = e.currentTarget;
     setSt("sending");
     try {
-      const r = await fetch("/api/enquiry", {
+      const r = await fetch("/", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams(new FormData(form)).toString(),
       });
       if (!r.ok) throw new Error("bad response");
       form.reset();
@@ -386,7 +403,7 @@ function Contact() {
           <div className="row">
             <a className="btn gold" href={tel}>{t("Call the hotel")}</a>
             <a className="btn ghost" href={wa("Hello Adila Hotel, I have a question.")} {...ext}>WhatsApp</a>
-            <a className="btn ghost" href={SITE.map} {...ext}>{t("Open in Google Maps")}</a>
+            <a className="btn ghost" href={SITE.map} {...ext}>{t("Get directions")}</a>
           </div>
         </dl>
       </div>
@@ -398,14 +415,35 @@ function Contact() {
   );
 }
 
-function Footer() {
+function Footer({ onPolicy }) {
   const t = useT();
+  const socials = Object.entries(SITE.social).filter(([, u]) => u);
   return (
     <footer className="foot">
-      <div className="wrap foot-in">
-        <a className="logo" href="#top"><b>Adila</b><small>Hotel, Hossana</small></a>
-        <nav aria-label="Footer">{NAV.map((n) => <a key={n.id} href={`#${n.id}`}>{t(n.label)}</a>)}</nav>
+      <div className="wrap foot-grid">
+        <div className="foot-brand">
+          <a className="logo" href="#top"><b>Adila</b><small>Hotel, Hossana</small></a>
+          <p>{t("A calm, well-run hotel in the heart of Hossana for guests, diners and celebrations.")}</p>
+          {socials.length > 0 && (
+            <div className="social">{socials.map(([n, u]) => <a key={n} href={u} {...ext}>{n}</a>)}</div>
+          )}
+        </div>
+        <nav aria-label="Footer">
+          <h4>{t("Explore")}</h4>
+          {NAV.map((n) => <a key={n.id} href={`#${n.id}`}>{t(n.label)}</a>)}
+        </nav>
+        <div className="foot-contact">
+          <h4>{t("Contact")}</h4>
+          <a href={tel}>{SITE.phone}</a>
+          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+          <span>{t(SITE.city)} ({SITE.plus})</span>
+        </div>
+      </div>
+      <div className="wrap foot-legal">
         <p>© {new Date().getFullYear()} Adila Hotel. {t("All rights reserved.")}</p>
+        <div>
+          {Object.keys(POLICIES).map((k) => <button key={k} onClick={() => onPolicy(k)}>{t(POLICIES[k].title)}</button>)}
+        </div>
       </div>
     </footer>
   );
@@ -415,10 +453,22 @@ export default function App() {
   const [lang, setLang] = useState(() => {
     try { return localStorage.getItem("adila-lang") || "en"; } catch { return "en"; }
   });
+  const [policy, setPolicy] = useState(null);
+  const [fab, setFab] = useState(true);
   useEffect(() => {
     document.documentElement.lang = lang === "am" ? "am" : "en";
     try { localStorage.setItem("adila-lang", lang); } catch { /* storage unavailable */ }
   }, [lang]);
+  // Hide the floating WhatsApp bar while the booking form or contact form is on screen
+  useEffect(() => {
+    const seen = new Set();
+    const io = new IntersectionObserver((es) => {
+      es.forEach((e) => (e.isIntersecting ? seen.add(e.target.id) : seen.delete(e.target.id)));
+      setFab(seen.size === 0);
+    });
+    ["book", "contact"].forEach((id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+    return () => io.disconnect();
+  }, []);
   const t = (s) => (lang === "am" && AM[s]) || s;
   return (
     <Lang.Provider value={{ lang, setLang }}>
@@ -434,8 +484,16 @@ export default function App() {
         <Reviews />
         <Contact />
       </main>
-      <Footer />
-      <a className="fab" href={wa("Hello Adila Hotel, I would like to book a stay.")} {...ext}>{t("Book on WhatsApp")}</a>
+      <Footer onPolicy={setPolicy} />
+      {policy && (
+        <Modal label={POLICIES[policy].title} onClose={() => setPolicy(null)}>
+          <div className="modal-body">
+            <h3>{t(POLICIES[policy].title)}</h3>
+            {POLICIES[policy].body.map((x, i) => <p key={i}>{x}</p>)}
+          </div>
+        </Modal>
+      )}
+      <a className={`fab ${fab ? "" : "off"}`} href={wa("Hello Adila Hotel, I would like to book a stay.")} {...ext}>{t("Book on WhatsApp")}</a>
     </Lang.Provider>
   );
 }

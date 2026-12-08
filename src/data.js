@@ -13,12 +13,16 @@ export const SITE = {
   plus: "HVC5+87G",
   currency: "ETB",
   hero: P + "exterior.svg",
+  about: P + "exterior.svg", // one strong hotel photo for the About section
+  // Paste your page links here. Empty ones are hidden automatically.
+  social: { Facebook: "", Instagram: "", TikTok: "", Telegram: "" },
   // Short looping hero video. Drop your file at public/videos/hero.mp4 (10-15 s, under 6 MB).
   // If the file is missing the hero simply shows the photo.
   heroVideo: "/videos/hero.mp4",
 };
 
 export const NAV = [
+  { id: "about", label: "About" },
   { id: "rooms", label: "Rooms" },
   { id: "dining", label: "Dining" },
   { id: "events", label: "Events" },
@@ -31,6 +35,8 @@ export const ROOMS = [
     name: "Standard Room",
     price: null, // nightly price in numbers, e.g. 2500. Leave null to show "Ask for today's rate"
     img: P + "room-standard.svg",
+    bed: "Queen or twin beds",
+    sleeps: 2, // check
     text: "A comfortable, practical room for short stays, business trips and single travellers.",
     perks: ["Queen or twin beds", "Private bathroom", "Free Wi-Fi", "Daily breakfast"],
   },
@@ -38,6 +44,8 @@ export const ROOMS = [
     name: "Deluxe Room",
     price: null, // nightly price in numbers, e.g. 2500. Leave null to show "Ask for today's rate"
     img: P + "room-deluxe.svg",
+    bed: "King bed",
+    sleeps: 2, // check
     text: "More space, softer light and a work desk. Made for longer stays and couples.",
     perks: ["King bed", "Seating area", "Work desk", "Free Wi-Fi", "Daily breakfast"],
   },
@@ -45,6 +53,8 @@ export const ROOMS = [
     name: "Suite",
     price: null, // nightly price in numbers, e.g. 2500. Leave null to show "Ask for today's rate"
     img: P + "room-suite.svg",
+    bed: "King bed",
+    sleeps: 3, // check
     text: "Our most generous room, with a separate lounge for guests who want room to spread out.",
     perks: ["Separate living room", "King bed", "Large bathroom", "Priority service"],
   },
@@ -138,3 +148,39 @@ export const AM = {
   "Could not send your message. Please call us or use WhatsApp.": "መልእክትዎ አልተላከም። እባክዎ ይደውሉልን ወይም ዋትስአፕ ይጠቀሙ።",
   "All rights reserved.": "መብቱ በሕግ የተጠበቀ ነው።",
 };
+
+// Short legal pages shown in a pop-up from the footer. Please review and edit the wording.
+export const POLICIES = {
+  privacy: {
+    title: "Privacy policy",
+    body: [
+      "When you send an enquiry we collect your name, contact details and message, only so that we can reply to you.",
+      "We do not sell your information. Enquiries are handled through Netlify Forms. Messages sent on WhatsApp are handled by WhatsApp.",
+      "To ask us to delete an enquiry, contact the hotel by phone or email.",
+    ],
+  },
+  terms: {
+    title: "Terms",
+    body: [
+      "Information on this website, including rooms, services and rates, may change. Please confirm details with the hotel when you book.",
+      "Photographs are for illustration. This site may link to third-party websites that we do not control.",
+    ],
+  },
+  booking: {
+    title: "Booking policy",
+    body: [
+      "Bookings are confirmed by our team by phone or WhatsApp. Sending a request through this website does not reserve a room until we confirm.",
+      "Rates, check-in and check-out times and cancellation terms are confirmed with you at the time of booking.",
+      "For meetings, weddings and celebrations, our team will agree the date, numbers and requirements with you before confirming.",
+    ],
+  },
+};
+
+Object.assign(AM, {
+  About: "ስለ እኛ",
+  "Rooms for rest, food worth lingering over, and halls for the moments that matter.": "ለእረፍት የተዘጋጁ ክፍሎች፣ ጣፋጭ ምግብና ለልዩ ጊዜያት የሚሆኑ አዳራሾች።",
+  "View details": "ዝርዝር ይመልከቱ", "Book this room": "ይህን ክፍል ይያዙ", Facilities: "አገልግሎቶች",
+  "Up to": "እስከ", guests: "እንግዶች", "Get directions": "አቅጣጫ ያግኙ", Explore: "ያስሱ",
+  "A calm, well-run hotel in the heart of Hossana for guests, diners and celebrations.": "በሆሳዕና እምብርት ላይ ለእንግዶች፣ ለተመጋቢዎችና ለክብረ በዓላት የሚሆን ጸጥ ያለና በደንብ የሚመራ ሆቴል።",
+  "Privacy policy": "የግላዊነት ፖሊሲ", Terms: "ደንቦች", "Booking policy": "የቦታ ማስያዣ ፖሊሲ",
+});

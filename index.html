@@ -7,6 +7,7 @@
     <meta name="theme-color" content="#171714" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#faf7f0" media="(prefers-color-scheme: light)" />
 
+    <script>document.documentElement.classList.add("intro");</script>
     <title>Adila Hotel | Luxury Stay, Dining &amp; Events in Hossana, Ethiopia</title>
     <meta name="description" content="Adila Hotel in Hossana, Ethiopia — refined rooms, fine dining, a signature café, entertainment, meeting rooms and event spaces." />
     <meta name="keywords" content="Adila Hotel, Hossana hotel, Ethiopia hotel, Hossana accommodation, event venue Hossana, restaurant Hossana" />
@@ -125,7 +126,7 @@
         position: fixed; inset: 0; z-index: 9999;
         display: grid; place-items: center; align-content: center; gap: 18px;
         background: radial-gradient(circle at 50% 40%, var(--ink-2), var(--ink) 70%);
-        transition: opacity 0.7s ease, visibility 0.7s ease;
+        transition: opacity 1.1s ease, visibility 1.1s ease;
       }
       #splash.is-hidden { opacity: 0; visibility: hidden; }
       #splash .mark {
@@ -135,16 +136,16 @@
         text-transform: uppercase;
         color: var(--gold-soft);
         padding-left: 0.35em;
-        animation: rise 1s ease both;
+        animation: rise 1.8s ease both;
       }
       #splash .sub {
         font-size: 0.72rem; letter-spacing: 0.5em; text-transform: uppercase;
         color: var(--muted); padding-left: 0.5em;
-        animation: rise 1s 0.2s ease both;
+        animation: rise 1.8s 1.3s ease both;
       }
       #splash .line {
         width: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent);
-        animation: grow 1.4s 0.3s ease forwards;
+        animation: grow 2.4s 0.8s ease forwards;
       }
       @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
       @keyframes grow { to { width: min(220px, 50vw); } }
@@ -185,21 +186,24 @@
 
     <script type="module" src="/src/main.jsx"></script>
 
-    <!-- Hide splash once React has rendered (min. 900ms so the brand moment is seen) -->
+    <!-- Splash stays ~4.5 s, then dissolves while the hero text fades in slowly -->
     <script>
       (function () {
+        var html = document.documentElement;
         var splash = document.getElementById("splash");
         var root = document.getElementById("root");
-        var start = performance.now();
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var MIN = reduced ? 1200 : 4500; // total time the splash stays on screen (ms)
         var done = false;
 
         function hide() {
           if (done) return;
           done = true;
-          var wait = Math.max(0, 900 - (performance.now() - start));
+          var wait = Math.max(0, MIN - performance.now());
           setTimeout(function () {
             splash.classList.add("is-hidden");
-            setTimeout(function () { splash.remove(); }, 800);
+            html.classList.add("intro-done"); // starts the hero text animation
+            setTimeout(function () { splash.remove(); }, 1300);
           }, wait);
         }
 
@@ -208,7 +212,7 @@
         }).observe(root, { childList: true });
 
         window.addEventListener("load", function () { setTimeout(hide, 1500); });
-        setTimeout(hide, 4000); // safety net
+        setTimeout(hide, 8000); // safety net
       })();
     </script>
   </body>
